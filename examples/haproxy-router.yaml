@@ -1,5 +1,6 @@
 # Replace quay.io/YOUR_ORG/custom-syslog:latest before applying.
-# Standalone custom HAProxy router; does not watch OpenShift Route resources.
+# Each router pod runs HAProxy and one syslog sidecar.
+# HAProxy uses the static configuration below and does not watch OpenShift Routes.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,11 +8,13 @@ metadata:
 data:
   haproxy.cfg: |
     global
+        # Send logs over UDP to the sidecar in this pod.
         log 127.0.0.1:514 local0
         maxconn 1024
 
     defaults
         mode http
+        # Use the global syslog destination for HTTP access logs.
         log global
         option httplog
         timeout connect 5s
@@ -29,6 +32,7 @@ data:
         default_backend demo
 
     backend demo
+        # Change demo-backend:8080 to your application's Service name and port.
         server app demo-backend:8080 check resolvers cluster_dns init-addr libc,none
 
     # Separate health endpoint so probes do not generate access logs.
@@ -68,6 +72,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
+        # Main container. The router Service forwards HTTP requests here.
         - name: router
           image: docker.io/library/haproxy:3.0-alpine
           command: ["haproxy"]
@@ -104,8 +109,12 @@ spec:
             - name: config
               mountPath: /usr/local/etc/haproxy
               readOnly: true
+        # To reuse this sidecar, copy the syslog container entry into your
+        # Deployment alongside the application that sends the logs.
+        # View its stdout with oc logs deployment/haproxy-router -c syslog
         - name: syslog
           image: quay.io/YOUR_ORG/custom-syslog:latest
+          # Both containers share loopback. Keep this port in sync with HAProxy.
           args: ["-address=127.0.0.1", "-port=514"]
           ports:
             - name: syslog
@@ -123,12 +132,14 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+              # Allow the non-root logger to bind privileged UDP port 514.
               add: ["NET_BIND_SERVICE"]
       volumes:
         - name: config
           configMap:
             name: haproxy-router-config
 ---
+# Only HTTP needs a Service. UDP 514 stays inside each router pod.
 apiVersion: v1
 kind: Service
 metadata:

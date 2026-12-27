@@ -72,8 +72,10 @@ that allows `NET_BIND_SERVICE`. To remove the example:
 oc delete -f examples/haproxy-router.yaml
 ```
 
-For an existing Deployment, [examples/sidecar.yaml](examples/sidecar.yaml) remains
-available as a container fragment for `spec.template.spec.containers`.
+For an existing Deployment, copy the `- name: syslog` container entry from
+[the HAProxy example](examples/haproxy-router.yaml) into
+`spec.template.spec.containers` alongside your application container.
+
 The scratch image runs as non-root, supports an OpenShift-assigned arbitrary
 UID, and needs no writable filesystem or volumes.
 
@@ -127,6 +129,37 @@ Read the sidecar output with:
 ```sh
 oc logs <router-pod> -c syslog
 ```
+
+## Standalone OpenShift Deployment
+
+Use [examples/standalone.yaml](examples/standalone.yaml) to receive logs from
+other pods. Replace `quay.io/YOUR_ORG/custom-syslog:latest` with your pushed
+image. The Deployment maintains one replica. The logger listens on
+`0.0.0.0:514` and requests `NET_BIND_SERVICE`.
+The ClusterIP Service exposes UDP 514 inside the cluster.
+
+```sh
+oc apply -f examples/standalone.yaml
+oc rollout status deployment/custom-syslog --timeout=90s
+oc logs -f deployment/custom-syslog
+```
+
+In a Python shell in another pod in the same project, send a test message.
+
+```python
+import socket
+
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+    sock.sendto(b"<134>Test from Python", ("custom-syslog", 514))
+```
+
+For HAProxy in the same project, use `log custom-syslog:514 local0` in
+`global` and keep `log global` in `defaults`. From another project, use
+`custom-syslog.<logger-project>.svc` and ensure network policies allow UDP 514.
+
+If you previously deployed the bare Pod, remove it after the rollout with
+`oc delete pod custom-syslog` so the Service only targets the managed replica.
+Remove the Deployment and Service with `oc delete -f examples/standalone.yaml`.
 
 ## Verify
 
