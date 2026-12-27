@@ -31,9 +31,49 @@ podman build -f Containerfile -t quay.io/YOUR_ORG/custom-syslog:latest .
 podman push quay.io/YOUR_ORG/custom-syslog:latest
 ```
 
-Add the container entry in [examples/sidecar.yaml](examples/sidecar.yaml) to
-your custom router Deployment's `spec.template.spec.containers` list. This file
-is a fragment, not a standalone Kubernetes resource. Set your built image name.
+Use the complete [HAProxy router example](examples/haproxy-router.yaml). It
+includes a ConfigMap, a router Deployment with the syslog sidecar, an HTTP
+Service, and a demo backend Deployment and Service. Replace
+`quay.io/YOUR_ORG/custom-syslog:latest` in the manifest with your pushed image.
+
+```sh
+oc apply -f examples/haproxy-router.yaml
+oc rollout status deployment/demo-backend
+oc rollout status deployment/haproxy-router
+oc port-forward service/haproxy-router 8080:80
+```
+
+In another terminal, generate a request and inspect the sidecar's stdout:
+
+```sh
+curl http://127.0.0.1:8080/
+oc logs deployment/haproxy-router -c syslog --tail=20
+```
+
+The response is `Hello through HAProxy!`. Traffic flows from the router's HTTP
+Service to HAProxy on TCP 8080, then to the demo backend. HAProxy sends access
+logs to the sidecar at **127.0.0.1:514 over UDP**. Syslog needs no published
+host port or Service. Router health checks use a separate endpoint on port 8404;
+they check the router process, not backend availability or syslog delivery.
+
+This is a standalone, statically configured HAProxy router. It does not discover
+OpenShift Route objects or replace the Ingress Operator's managed router.
+To route to your application, change `demo-backend:8080` in the ConfigMap to
+your application's Service and port. Restart the router after configuration
+changes with `oc rollout restart deployment/haproxy-router`.
+Both router containers start independently, so early UDP logs can be lost before
+the sidecar binds its socket.
+
+The example uses OpenShift-assigned UIDs and needs no host networking, privileged
+containers, or fixed `runAsUser`. Apply it in your chosen project with an SCC
+that allows `NET_BIND_SERVICE`. To remove the example:
+
+```sh
+oc delete -f examples/haproxy-router.yaml
+```
+
+For an existing Deployment, [examples/sidecar.yaml](examples/sidecar.yaml) remains
+available as a container fragment for `spec.template.spec.containers`.
 The scratch image runs as non-root, supports an OpenShift-assigned arbitrary
 UID, and needs no writable filesystem or volumes.
 
