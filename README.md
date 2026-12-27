@@ -1,4 +1,4 @@
-# custom-syslog
+# microsyslog
 
 A small, dependency-free Go UDP syslog receiver for a custom HAProxy router
 sidecar on OpenShift. It listens on **127.0.0.1:514** by default and writes
@@ -9,8 +9,8 @@ and CLI help also go to stdout. No log files or external forwarding are used.
 ## Run
 
 ```sh
-go build -o bin/custom-syslog .
-./bin/custom-syslog -port=1514
+go build -o bin/microsyslog .
+./bin/microsyslog -port=1514
 ```
 
 | Flag | Default | Description |
@@ -27,14 +27,14 @@ Slow stdout consumers can cause UDP receive-buffer overflow.
 ## Container and OpenShift sidecar
 
 ```sh
-podman build -f Containerfile -t quay.io/YOUR_ORG/custom-syslog:latest .
-podman push quay.io/YOUR_ORG/custom-syslog:latest
+podman build -f Containerfile -t quay.io/YOUR_ORG/microsyslog:latest .
+podman push quay.io/YOUR_ORG/microsyslog:latest
 ```
 
 Use the complete [HAProxy router example](examples/haproxy-router.yaml). It
 includes a ConfigMap, a router Deployment with the syslog sidecar, an HTTP
 Service, and a demo backend Deployment and Service. Replace
-`quay.io/YOUR_ORG/custom-syslog:latest` in the manifest with your pushed image.
+`quay.io/YOUR_ORG/microsyslog:latest` in the manifest with your pushed image.
 
 ```sh
 oc apply -f examples/haproxy-router.yaml
@@ -92,7 +92,7 @@ To smoke-test an arbitrary UID with a read-only filesystem locally:
 ```sh
 podman run --rm --read-only --user 12345:0 --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  quay.io/YOUR_ORG/custom-syslog:latest -help
+  quay.io/YOUR_ORG/microsyslog:latest -help
 ```
 
 This checks execution under an arbitrary UID; it does not test UDP delivery or
@@ -133,15 +133,15 @@ oc logs <router-pod> -c syslog
 ## Standalone OpenShift Deployment
 
 Use [examples/standalone.yaml](examples/standalone.yaml) to receive logs from
-other pods. Replace `quay.io/YOUR_ORG/custom-syslog:latest` with your pushed
+other pods. Replace `quay.io/YOUR_ORG/microsyslog:latest` with your pushed
 image. The Deployment maintains one replica. The logger listens on
 `0.0.0.0:514` and requests `NET_BIND_SERVICE`.
 The ClusterIP Service exposes UDP 514 inside the cluster.
 
 ```sh
 oc apply -f examples/standalone.yaml
-oc rollout status deployment/custom-syslog --timeout=90s
-oc logs -f deployment/custom-syslog
+oc rollout status deployment/microsyslog --timeout=90s
+oc logs -f deployment/microsyslog
 ```
 
 In a Python shell in another pod in the same project, send a test message.
@@ -150,15 +150,13 @@ In a Python shell in another pod in the same project, send a test message.
 import socket
 
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-    sock.sendto(b"<134>Test from Python", ("custom-syslog", 514))
+    sock.sendto(b"<134>Test from Python", ("microsyslog", 514))
 ```
 
-For HAProxy in the same project, use `log custom-syslog:514 local0` in
+For HAProxy in the same project, use `log microsyslog:514 local0` in
 `global` and keep `log global` in `defaults`. From another project, use
-`custom-syslog.<logger-project>.svc` and ensure network policies allow UDP 514.
+`microsyslog.<logger-project>.svc` and ensure network policies allow UDP 514.
 
-If you previously deployed the bare Pod, remove it after the rollout with
-`oc delete pod custom-syslog` so the Service only targets the managed replica.
 Remove the Deployment and Service with `oc delete -f examples/standalone.yaml`.
 
 ## Verify

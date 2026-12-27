@@ -1,4 +1,4 @@
-# Replace quay.io/YOUR_ORG/custom-syslog:latest before applying.
+# Replace quay.io/YOUR_ORG/microsyslog:latest before applying.
 # Each router pod runs HAProxy and one syslog sidecar.
 # HAProxy uses the static configuration below and does not watch OpenShift Routes.
 apiVersion: v1
@@ -113,7 +113,7 @@ spec:
         # Deployment alongside the application that sends the logs.
         # View its stdout with oc logs deployment/haproxy-router -c syslog
         - name: syslog
-          image: quay.io/YOUR_ORG/custom-syslog:latest
+          image: quay.io/YOUR_ORG/microsyslog:latest
           # Both containers share loopback. Keep this port in sync with HAProxy.
           args: ["-address=127.0.0.1", "-port=514"]
           ports:

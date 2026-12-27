@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: custom-syslog
+  name: microsyslog
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: custom-syslog
+      app: microsyslog
   template:
     metadata:
       labels:
-        app: custom-syslog
+        app: microsyslog
     spec:
       automountServiceAccountToken: false
       containers:
         - name: syslog
           # Replace with the image you pushed to your registry.
-          image: quay.io/YOUR_ORG/custom-syslog:latest
+          image: quay.io/YOUR_ORG/microsyslog:latest
           args: ["-address=0.0.0.0", "-port=514"]
           ports:
             - name: syslog
@@ -42,11 +42,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: custom-syslog
+  name: microsyslog
 spec:
   type: ClusterIP
   selector:
-    app: custom-syslog
+    app: microsyslog
   ports:
     - name: syslog
       protocol: UDP

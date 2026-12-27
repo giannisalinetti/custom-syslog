@@ -17,13 +17,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintf(os.Stdout, "custom-syslog: %v\n", err)
+		fmt.Fprintf(os.Stdout, "microsyslog: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func run(ctx context.Context, args []string, output io.Writer) error {
-	flags := flag.NewFlagSet("custom-syslog", flag.ContinueOnError)
+	flags := flag.NewFlagSet("microsyslog", flag.ContinueOnError)
 	flags.SetOutput(output)
 	address := flags.String("address", "127.0.0.1", "IP address to listen on")
 	port := flags.Int("port", 514, "UDP syslog port (1-65535)")

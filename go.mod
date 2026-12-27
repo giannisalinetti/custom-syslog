@@ -1,3 +1,3 @@
-module github.com/giannisalinetti/custom-syslog
+module github.com/giannisalinetti/microsyslog
 
 go 1.24.0
