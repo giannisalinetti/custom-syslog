@@ -29,10 +29,10 @@ Slow stdout consumers can cause UDP receive-buffer overflow.
 The [image workflow](.github/workflows/image.yml) runs Go race tests, builds the
 Containerfile and checks that the image starts as an arbitrary UID. Pull requests
 only run these checks. Pushes to `main` and manual runs on `main` also publish
-`quay.io/giannisalinetti/microsyslog` with both `sha-<full-commit-SHA>` and
+`quay.io/gbsalinetti/microsyslog` with both `sha-<full-commit-SHA>` and
 `latest` tags when credentials are configured.
 
-1. Create the `giannisalinetti/microsyslog` repository on Quay if needed.
+1. Create the `gbsalinetti/microsyslog` repository on Quay if needed.
    Grant a Quay robot account Write access to this repository.
 2. Add `QUAY_USERNAME` (the full robot username, including the `+`) and
    `QUAY_TOKEN` (the robot token) as [GitHub Actions repository secrets](https://github.com/giannisalinetti/microsyslog/settings/secrets/actions).
@@ -48,8 +48,8 @@ Quay pull secret for the workload's service account.
 To build and push manually with an authenticated Podman session, run
 
 ```sh
-podman build -f Containerfile -t quay.io/giannisalinetti/microsyslog:latest .
-podman push quay.io/giannisalinetti/microsyslog:latest
+podman build -f Containerfile -t quay.io/gbsalinetti/microsyslog:latest .
+podman push quay.io/gbsalinetti/microsyslog:latest
 ```
 
 Use the complete [HAProxy router example](examples/haproxy-router.yaml). It
@@ -112,7 +112,7 @@ To smoke-test an arbitrary UID with a read-only filesystem locally:
 ```sh
 podman run --rm --read-only --user 12345:0 --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  quay.io/giannisalinetti/microsyslog:latest -help
+  quay.io/gbsalinetti/microsyslog:latest -help
 ```
 
 This checks execution under an arbitrary UID; it does not test UDP delivery or

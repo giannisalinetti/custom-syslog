@@ -15,7 +15,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: syslog
-          image: quay.io/giannisalinetti/microsyslog:latest
+          image: quay.io/gbsalinetti/microsyslog:latest
           args: ["-address=0.0.0.0", "-port=514"]
           ports:
             - name: syslog

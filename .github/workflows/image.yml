@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: quay.io/giannisalinetti/microsyslog
+  IMAGE: quay.io/gbsalinetti/microsyslog
 
 jobs:
   image:
