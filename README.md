@@ -24,17 +24,37 @@ and exit cleanly. UDP is best effort: messages may be lost during startup,
 shutdown, or overload. There is no persistence, parsing, filtering, TCP, or TLS.
 Slow stdout consumers can cause UDP receive-buffer overflow.
 
+## Publish to Quay
+
+The [image workflow](.github/workflows/image.yml) runs Go race tests, builds the
+Containerfile and checks that the image starts as an arbitrary UID. Pull requests
+only run these checks. Pushes to `main` and manual runs on `main` also publish
+`quay.io/giannisalinetti/microsyslog` with both `sha-<full-commit-SHA>` and
+`latest` tags when credentials are configured.
+
+1. Create the `giannisalinetti/microsyslog` repository on Quay if needed.
+   Grant a Quay robot account Write access to this repository.
+2. Add `QUAY_USERNAME` (the full robot username, including the `+`) and
+   `QUAY_TOKEN` (the robot token) as [GitHub Actions repository secrets](https://github.com/giannisalinetti/microsyslog/settings/secrets/actions).
+3. In GitHub Actions, select **Container image** and **Run workflow** on
+   `main` to publish immediately. Missing credentials produce a warning and
+   skip publishing. Confirm both tags in Quay before deploying the examples.
+
+The OpenShift examples use `latest`. For a private repository, configure a
+Quay pull secret for the workload's service account.
+
 ## Container and OpenShift sidecar
 
+To build and push manually with an authenticated Podman session, run
+
 ```sh
-podman build -f Containerfile -t quay.io/YOUR_ORG/microsyslog:latest .
-podman push quay.io/YOUR_ORG/microsyslog:latest
+podman build -f Containerfile -t quay.io/giannisalinetti/microsyslog:latest .
+podman push quay.io/giannisalinetti/microsyslog:latest
 ```
 
 Use the complete [HAProxy router example](examples/haproxy-router.yaml). It
 includes a ConfigMap, a router Deployment with the syslog sidecar, an HTTP
-Service, and a demo backend Deployment and Service. Replace
-`quay.io/YOUR_ORG/microsyslog:latest` in the manifest with your pushed image.
+Service, and a demo backend Deployment and Service.
 
 ```sh
 oc apply -f examples/haproxy-router.yaml
@@ -92,7 +112,7 @@ To smoke-test an arbitrary UID with a read-only filesystem locally:
 ```sh
 podman run --rm --read-only --user 12345:0 --cap-drop=ALL \
   --security-opt=no-new-privileges \
-  quay.io/YOUR_ORG/microsyslog:latest -help
+  quay.io/giannisalinetti/microsyslog:latest -help
 ```
 
 This checks execution under an arbitrary UID; it does not test UDP delivery or
@@ -133,8 +153,7 @@ oc logs <router-pod> -c syslog
 ## Standalone OpenShift Deployment
 
 Use [examples/standalone.yaml](examples/standalone.yaml) to receive logs from
-other pods. Replace `quay.io/YOUR_ORG/microsyslog:latest` with your pushed
-image. The Deployment maintains one replica. The logger listens on
+other pods. The Deployment maintains one replica. The logger listens on
 `0.0.0.0:514` and requests `NET_BIND_SERVICE`.
 The ClusterIP Service exposes UDP 514 inside the cluster.
 

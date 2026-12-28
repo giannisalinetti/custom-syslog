@@ -15,8 +15,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: syslog
-          # Replace with the image you pushed to your registry.
-          image: quay.io/YOUR_ORG/microsyslog:latest
+          image: quay.io/giannisalinetti/microsyslog:latest
           args: ["-address=0.0.0.0", "-port=514"]
           ports:
             - name: syslog
